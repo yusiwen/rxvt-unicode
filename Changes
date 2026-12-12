@@ -68,6 +68,9 @@ https://github.com/exg/rxvt-unicode/commit/1eb2c326cb88ee7bae01e995a16829746bfe3
 TODO: maybe have matrix=0.9 0 0 1 in the faq somewhere, to squish too-wide secondary fonts?
 TODO: pixel droppings for 촬촬촬촬촬촬촬촬촬촬촬촬촬촬촬촬촬촬촬촬촬촬촬촬
 
+(unreleased)
+        - fix a use-after-free when unsharing an externally owned pixmap.
+
 9.32 Tue 10 Nov 2026 04:56:52 CET
 	- NOTICE: due to unforseen circumstances, we could not get a proper fix for
           the cursor positon on resize issues, but decided to release anyway for the
