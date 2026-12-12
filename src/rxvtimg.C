@@ -479,10 +479,12 @@ rxvt_img::unshare ()
   XCopyArea (d->dpy, pm, pm2, gc, 0, 0, ref->w, ref->h, 0, 0);
   XFreeGC (d->dpy, gc);
 
+  pixref *ref2 = new pixref (ref->w, ref->h);
+
   destroy ();
 
   pm = pm2;
-  ref = new pixref (ref->w, ref->h);
+  ref = ref2;
 }
 
 void
