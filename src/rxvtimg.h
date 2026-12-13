@@ -40,11 +40,19 @@ struct rxvt_img
     int cnt;
     int w, h;
     bool ours; // false if we don't own the pixmap at all
+    rxvt_img *converted; // last background conversion
+    rgba converted_bg; // background colour when flattening alpha
 
     pixref (int w, int h)
-    : cnt(1), w(w), h(h), ours(true)
+    : cnt(1), w(w), h(h), ours(true), converted(0)
     {
     }
+
+    ~pixref () { delete converted; }
+
+    void converted_clear ();
+    void converted_set (rxvt_img *img, const rgba &bg);
+    rxvt_img *converted_get (XRenderPictFormat *format, const rgba &bg);
   };
 
   rxvt_display *d;
@@ -68,6 +76,7 @@ struct rxvt_img
 
   Pixmap steal ()
   {
+    ref->converted_clear ();
     ref->ours = false;
     return pm;
   }
@@ -125,7 +134,8 @@ struct rxvt_img
   rxvt_img *transform (const nv matrix[3][3]);
   rxvt_img *scale (int new_width, int new_height);
   rxvt_img *rotate (int cx, int cy, nv phi);
-  rxvt_img *convert_format (XRenderPictFormat *format, const rgba &bg);
+  // convert a reified image to a read-only background image
+  rxvt_img *convert_background (XRenderPictFormat *format, const rgba &bg);
   rxvt_img *tint (const rgba &c);
   rxvt_img *shade (nv factor, rgba c = rgba (rgba::MAX_CC, rgba::MAX_CC, rgba::MAX_CC));
   rxvt_img *filter (const char *name, int nparams = 0, nv *params = 0);

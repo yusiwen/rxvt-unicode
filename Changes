@@ -70,6 +70,9 @@ TODO: pixel droppings for 촬촬촬촬촬촬촬촬촬촬촬촬촬촬촬촬촬촬
 
 (unreleased)
         - fix a use-after-free when unsharing an externally owned pixmap.
+        - make rxvt_img::fill respect copy-on-write semantics.
+        - share converted background pixmaps between terminal instances
+          when possible, greatly reducing X server memory usage.
 
 9.32 Tue 10 Nov 2026 04:56:52 CET
 	- NOTICE: due to unforseen circumstances, we could not get a proper fix for

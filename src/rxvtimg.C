@@ -424,6 +424,31 @@ rxvt_img::new_from_file (rxvt_screen *s, const char *filename)
 # endif
 
 void
+rxvt_img::pixref::converted_clear ()
+{
+  delete converted;
+  converted = 0;
+}
+
+void
+rxvt_img::pixref::converted_set (rxvt_img *img, const rgba &bg)
+{
+  img->clone ()->replace (converted);
+  converted_bg = bg;
+}
+
+rxvt_img *
+rxvt_img::pixref::converted_get (XRenderPictFormat *format, const rgba &bg)
+{
+  if (converted && converted->format == format
+      && converted_bg.r == bg.r && converted_bg.g == bg.g
+      && converted_bg.b == bg.b && converted_bg.a == bg.a)
+    return converted->clone ();
+
+  return 0;
+}
+
+void
 rxvt_img::destroy ()
 {
   if (--ref->cnt)
@@ -472,7 +497,10 @@ void
 rxvt_img::unshare ()
 {
   if (ref->cnt == 1 && ref->ours)
-    return;
+    {
+      ref->converted_clear ();
+      return;
+    }
 
   Pixmap pm2 = XCreatePixmap (d->dpy, d->root, ref->w, ref->h, format->depth);
   GC gc = XCreateGC (d->dpy, pm, 0, 0);
@@ -490,6 +518,8 @@ rxvt_img::unshare ()
 void
 rxvt_img::fill (const rgba &c, int x, int y, int w, int h)
 {
+  unshare ();
+
   XRenderColor rc = { c.r, c.g, c.b, c.a };
 
   Display *dpy = d->dpy;
@@ -898,16 +928,22 @@ rxvt_img::rotate (int cx, int cy, nv phi)
 }
 
 rxvt_img *
-rxvt_img::convert_format (XRenderPictFormat *new_format, const rgba &bg)
+rxvt_img::convert_background (XRenderPictFormat *new_format, const rgba &bg)
 {
   if (new_format == format)
     return clone ();
 
-  composer cc (this, new rxvt_img (d, new_format, x, y, w, h, repeat));
+  bool flatten = format->direct.alphaMask && !new_format->direct.alphaMask;
+  rgba key = flatten ? bg : rgba (0, 0, 0, 0);
+
+  if (rxvt_img *img = ref->converted_get (new_format, key))
+    return img;
+
+  composer cc (this, new rxvt_img (d, new_format, 0, 0, w, h));
 
   int op = PictOpSrc;
 
-  if (format->direct.alphaMask && !new_format->direct.alphaMask)
+  if (flatten)
     {
       // does it have to be that complicated
       XRenderColor rc = { bg.r, bg.g, bg.b, bg.a };
@@ -917,6 +953,9 @@ rxvt_img::convert_format (XRenderPictFormat *new_format, const rgba &bg)
     }
 
   XRenderComposite (cc.dpy, op, cc.src, None, cc.dst, 0, 0, 0, 0, 0, 0, w, h);
+
+  if (ref->ours && ref->cnt > 1)
+    ref->converted_set (cc, key);
 
   return cc;
 }
